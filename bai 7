@@ -1,0 +1,262 @@
+//Bai 7:Quan ly danh sach so nguyen bang danh sach lien ket don
+#include <iostream>
+#include <string>
+#include <sstream>
+#include <algorithm>
+using namespace std;
+ 
+struct Node {
+    int data;
+    Node *next;
+};
+ 
+class List {
+private:
+    Node *head, *tail;
+    int n;
+    Node* taoNode(int x);
+    Node* xoaNode(Node *p, Node *prev);
+    void themCuoi(int x);
+    void giaiPhong();
+    bool laSoNguyenTo(int x) const;
+    bool laSoChanDuong(int x) const;
+public:
+    List();
+    ~List();
+    List(const List&) = delete;
+    List& operator=(const List&) = delete;
+    void nhapDanhSach();
+    void xuatDanhSach() const;
+    bool themViTri(int x, int pos);
+    int demK(int k) const;
+    void timBaSoChanDuong() const;
+    void sapXepTang();
+    int xoaSoNguyenTo();
+    int xoaPhanTuTrung();
+};
+ 
+bool kiemTraSoNguyen(const string &s, int &x) {
+    stringstream ss(s);
+    char c;
+    return (ss >> x) && !(ss >> c);
+}
+ 
+bool nhapSoNguyen(const string &tb, int &x) {
+    string s;
+    cout << tb;
+    while (cin >> s) {
+        if (kiemTraSoNguyen(s, x)) return true;
+        cout << "Du lieu khong hop le. Nhap lai: ";
+    }
+    return false;
+}
+ 
+List::List() {
+    head = tail = nullptr;
+    n = 0;
+}
+ 
+Node* List::taoNode(int x) {
+    return new Node{x, nullptr};
+}
+ 
+void List::themCuoi(int x) {
+    Node *p = taoNode(x);
+    if (head == nullptr) head = tail = p;
+    else {
+        tail->next = p;
+        tail = p;
+    }
+    n++;
+}
+ 
+void List::nhapDanhSach() {
+    string s;
+    int x;
+    cout << "Nhap danh sach (# de ket thuc): ";
+    while (cin >> s && s != "#") {
+        if (kiemTraSoNguyen(s, x)) themCuoi(x);
+        else cout << "Du lieu khong hop le. Nhap lai: ";
+    }
+}
+ 
+void List::xuatDanhSach() const {
+    if (head == nullptr) {
+        cout << "Danh sach rong!\n";
+        return;
+    }
+    cout << "Danh sach: ";
+    for (const Node *p = head; p != nullptr; p = p->next)
+        cout << p->data << " ";
+    cout << "\n";
+}
+ 
+bool List::themViTri(int x, int pos) {
+    if (pos < 1 || pos > n + 1) return false;
+    if (pos == n + 1) {
+        themCuoi(x);
+        return true;
+    }
+    Node *p = taoNode(x);
+    if (pos == 1) {
+        p->next = head;
+        head = p;
+    } else {
+        Node *q = head;
+        for (int i = 1; i < pos - 1; i++) q = q->next;
+        p->next = q->next;
+        q->next = p;
+    }
+    n++;
+    return true;
+}
+ 
+int List::demK(int k) const {
+    int dem = 0;
+    for (const Node *p = head; p != nullptr; p = p->next)
+        if (p->data == k) dem++;
+    return dem;
+}
+ 
+bool List::laSoChanDuong(int x) const {
+    return x > 0 && x % 2 == 0;
+}
+ 
+void List::timBaSoChanDuong() const {
+    int pos = 1, dem = 0;
+    bool found = false;
+    for (const Node *p = head; p != nullptr; p = p->next) {
+        if (laSoChanDuong(p->data)) dem++;
+        else dem = 0;
+        if (dem >= 3) {
+            cout << "Ba so chan duong tai vi tri: "
+                 << pos - 2 << ", " << pos - 1 << ", " << pos << "\n";
+            found = true;
+        }
+        pos++;
+    }
+    if (!found) cout << "Khong co ba so chan duong lien tiep!\n";
+}
+ 
+void List::sapXepTang() {
+    for (Node *p = head; p != nullptr; p = p->next) {
+        Node *minNode = p;
+        for (Node *q = p->next; q != nullptr; q = q->next)
+            if (q->data < minNode->data) minNode = q;
+        if (minNode != p) swap(p->data, minNode->data);
+    }
+}
+ 
+bool List::laSoNguyenTo(int x) const {
+    if (x < 2) return false;
+    if (x == 2) return true;
+    if (x % 2 == 0) return false;
+    for (int i = 3; i <= x / i; i += 2)
+        if (x % i == 0) return false;
+    return true;
+}
+ 
+Node* List::xoaNode(Node *p, Node *prev) {
+    Node *next = p->next;
+    if (prev == nullptr) head = next;
+    else prev->next = next;
+    if (p == tail) tail = prev;
+    delete p;
+    n--;
+    return next;
+}
+ 
+int List::xoaSoNguyenTo() {
+    Node *p = head, *prev = nullptr;
+    int dem = 0;
+    while (p != nullptr) {
+        if (laSoNguyenTo(p->data)) {
+            p = xoaNode(p, prev);
+            dem++;
+        } else {
+            prev = p;
+            p = p->next;
+        }
+    }
+    return dem;
+}
+ 
+int List::xoaPhanTuTrung() {
+    int dem = 0;
+    for (Node *p = head; p != nullptr; p = p->next) {
+        Node *prev = p, *q = p->next;
+        while (q != nullptr) {
+            if (q->data == p->data) {
+                q = xoaNode(q, prev);
+                dem++;
+            } else {
+                prev = q;
+                q = q->next;
+            }
+        }
+    }
+    return dem;
+}
+ 
+void List::giaiPhong() {
+    while (head != nullptr) {
+        Node *p = head;
+        head = head->next;
+        delete p;
+    }
+    tail = nullptr;
+    n = 0;
+}
+ 
+List::~List() { giaiPhong(); }
+ 
+void menu() {
+    cout << "\n========== MENU BAI 7 ==========\n"
+         << "1. Xuat danh sach\n"
+         << "2. Them phan tu vao vi tri\n"
+         << "3. Dem so lan xuat hien cua k\n"
+         << "4. Tim ba so chan duong lien tiep\n"
+         << "5. Sap xep danh sach tang dan\n"
+         << "6. Xoa tat ca so nguyen to\n"
+         << "7. Xoa cac phan tu trung nhau\n"
+         << "0. Thoat\n";
+}
+ 
+int main() {
+    List ds;
+    int chon, x, k, pos;
+    ds.nhapDanhSach();
+    do {
+        menu();
+        if (!nhapSoNguyen("Nhap lua chon: ", chon)) break;
+        switch (chon) {
+            case 1: ds.xuatDanhSach(); break;
+            case 2:
+                if (!nhapSoNguyen("Nhap gia tri: ", x) ||
+                    !nhapSoNguyen("Nhap vi tri: ", pos)) return 0;
+                if (ds.themViTri(x, pos)) {
+                    cout << "Them thanh cong!\n";
+                    ds.xuatDanhSach();
+                } else cout << "Vi tri khong hop le!\n";
+                break;
+            case 3:
+                do {
+                    if (!nhapSoNguyen("Nhap k (k != 0): ", k)) return 0;
+                    if (k == 0) cout << "k phai khac 0!\n";
+                } while (k == 0);
+                cout << "So lan xuat hien cua " << k << " la: " << ds.demK(k) << "\n";
+                break;
+            case 4: ds.timBaSoChanDuong(); break;
+            case 5: ds.sapXepTang(); ds.xuatDanhSach(); break;
+            case 6:
+                cout << "So phan tu da xoa: " << ds.xoaSoNguyenTo() << "\n";
+                ds.xuatDanhSach(); break;
+            case 7:
+                cout << "So phan tu da xoa: " << ds.xoaPhanTuTrung() << "\n";
+                ds.xuatDanhSach(); break;
+            case 0: cout << "Ket thuc chuong trinh!\n"; break;
+            default: cout << "Lua chon khong hop le!\n";
+        }
+    } while (chon != 0);
+    return 0;
+}
