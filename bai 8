@@ -1,0 +1,245 @@
+#include <iostream>
+#include <iomanip>
+#include <string>
+#include <sstream>
+#include <vector>
+#include <algorithm>
+#include <cmath>
+using namespace std;
+
+struct SinhVien {
+    int maSV;
+    string hoTen;
+    float dtb;
+    string lop;
+};
+struct Node {
+    SinhVien data;
+    Node *prev, *next;
+    Node(const SinhVien &sv) : data(sv), prev(nullptr), next(nullptr) {}
+};
+
+class List {
+private:
+    Node *head = nullptr, *tail = nullptr;
+    int n = 0;
+public:
+    List() = default;
+    List(const List&) = delete;
+    List& operator=(const List&) = delete;
+    ~List();
+    bool ThemViTri(const SinhVien &sv, int vt);
+    void XuatDanhSach() const;
+    void LietKeDTBGiam() const;
+    void LietKeGioi() const;
+    void LietKeTheoLop(const string &lop) const;
+    int TimViTri(int ma) const;
+    void SapXepTen();
+    int XoaSinhVien();
+    void GiaiPhong();
+    int SoLuong() const { return n; }
+};
+
+template<class T>
+bool NhapSo(const string &tb, T &x) {
+    string s;
+    cout << tb;
+    while (getline(cin, s)) {
+        stringstream ss(s);
+        char c;
+        if ((ss >> x) && !(ss >> c)) return true;
+        cout << "Du lieu khong hop le. Nhap lai: ";
+    }
+    return false;
+}
+
+bool NhapSV(int ma, SinhVien &sv) {
+    sv.maSV = ma;
+    cout << "Nhap ho ten: ";
+    if (!getline(cin, sv.hoTen)) return false;
+    do {
+        if (!NhapSo("Nhap DTB (0-10): ", sv.dtb)) return false;
+        if (isfinite(sv.dtb) && sv.dtb >= 0 && sv.dtb <= 10) break;
+        cout << "Diem khong hop le!\n";
+    } while (true);
+    cout << "Nhap ten lop: ";
+    return bool(getline(cin, sv.lop));
+}
+
+void TieuDe() {
+    cout << left << setw(10) << "Ma SV" << setw(25) << "Ho ten"
+         << setw(12) << "DTB" << "Lop\n";
+}
+void XuatSV(const SinhVien &sv) {
+    cout << left << setw(10) << sv.maSV << setw(25) << sv.hoTen
+         << setw(12) << fixed << setprecision(2) << sv.dtb << sv.lop << '\n';
+}
+
+bool List::ThemViTri(const SinhVien &sv, int vt) {
+    if (vt < 1 || vt > n + 1) return false;
+    Node *p = new Node(sv);
+    if (vt == n + 1) {
+        p->prev = tail;
+        if (tail) tail->next = p;
+        else head = p;
+        tail = p;
+    } else if (vt == 1) {
+        p->next = head;
+        head->prev = p;
+        head = p;
+    } else {
+        Node *q = head;
+        for (int i = 1; i < vt; i++) q = q->next;
+        p->next = q;
+        p->prev = q->prev;
+        q->prev->next = p;
+        q->prev = p;
+    }
+    n++;
+    return true;
+}
+
+void NhapDanhSach(List &l) {
+    int ma;
+    while (NhapSo("Nhap ma SV (<= 0 de dung): ", ma) && ma > 0) {
+        SinhVien sv;
+        if (!NhapSV(ma, sv)) return;
+        l.ThemViTri(sv, l.SoLuong() + 1);
+    }
+}
+
+void List::XuatDanhSach() const {
+    if (!head) { cout << "Danh sach rong!\n"; return; }
+    TieuDe();
+    for (const Node *p = head; p; p = p->next) XuatSV(p->data);
+}
+
+void List::LietKeDTBGiam() const {
+    vector<const Node*> ds;
+    for (const Node *p = head; p; p = p->next) ds.push_back(p);
+    stable_sort(ds.begin(), ds.end(), [](const Node *a, const Node *b) {
+        return a->data.dtb > b->data.dtb;
+    });
+    if (ds.empty()) { cout << "Danh sach rong!\n"; return; }
+    TieuDe();
+    for (const Node *p : ds) XuatSV(p->data);
+}
+
+void List::LietKeGioi() const {
+    bool found = false;
+    for (const Node *p = head; p; p = p->next) {
+        if (p->data.dtb >= 8) {
+            if (!found) TieuDe();
+            XuatSV(p->data);
+            found = true;
+        }
+    }
+    if (!found) cout << "Khong co sinh vien gioi!\n";
+}
+
+void List::LietKeTheoLop(const string &lop) const {
+    bool found = false;
+    for (const Node *p = head; p; p = p->next) {
+        if (p->data.lop == lop) {
+            if (!found) TieuDe();
+            XuatSV(p->data);
+            found = true;
+        }
+    }
+    if (!found) cout << "Khong tim thay sinh vien lop " << lop << '\n';
+}
+
+int List::TimViTri(int ma) const {
+    int vt = 1;
+    for (const Node *p = head; p; p = p->next, vt++) {
+        if (p->data.maSV == ma) {
+            TieuDe(); XuatSV(p->data);
+            return vt;
+        }
+    }
+    return 0;
+}
+
+void List::SapXepTen() {
+    for (Node *p = head; p; p = p->next) {
+        Node *minNode = p;
+        for (Node *q = p->next; q; q = q->next)
+            if (q->data.hoTen < minNode->data.hoTen) minNode = q;
+        if (minNode != p) swap(p->data, minNode->data);
+    }
+}
+
+int List::XoaSinhVien() {
+    int dem = 0;
+    Node *p = head;
+    while (p) {
+        Node *q = p->next;
+        if (p->data.dtb < 5) {
+            if (p->prev) p->prev->next = p->next;
+            else head = p->next;
+            if (p->next) p->next->prev = p->prev;
+            else tail = p->prev;
+            delete p;
+            n--; dem++;
+        }
+        p = q;
+    }
+    return dem;
+}
+
+void List::GiaiPhong() {
+    while (head) {
+        Node *p = head;
+        head = head->next;
+        delete p;
+    }
+    tail = nullptr; n = 0;
+}
+List::~List() { GiaiPhong(); }
+
+void Menu() {
+    cout << "\n========== MENU ==========\n"
+         << "1. Them sinh vien\n2. Liet ke DTB giam dan\n"
+         << "3. Liet ke sinh vien gioi\n4. Liet ke theo lop\n"
+         << "5. Tim vi tri theo ma\n6. Sap xep theo ho ten\n"
+         << "7. Xoa sinh vien DTB < 5\n8. Xuat danh sach\n0. Thoat\n";
+}
+int main() {
+    List l;
+    NhapDanhSach(l);
+    int chon;
+    while (true) {
+        Menu();
+        if (!NhapSo("Nhap lua chon: ", chon) || chon == 0) break;
+        switch (chon) {
+            case 1: {
+                int ma, vt; SinhVien sv;
+                if (!NhapSo("Nhap ma SV: ", ma)) return 0;
+                if (ma <= 0) { cout << "Ma khong hop le!\n"; break; }
+                if (!NhapSV(ma, sv) || !NhapSo("Nhap vi tri: ", vt)) return 0;
+                cout << (l.ThemViTri(sv, vt) ? "Them thanh cong!\n" : "Vi tri khong hop le!\n");
+                break;
+            }
+            case 2: l.LietKeDTBGiam(); break;
+            case 3: l.LietKeGioi(); break;
+            case 4: {
+                string lop; cout << "Nhap ten lop: ";
+                if (!getline(cin, lop)) return 0;
+                l.LietKeTheoLop(lop); break;
+            }
+            case 5: {
+                int ma;
+                if (!NhapSo("Nhap ma SV: ", ma)) return 0;
+                int vt = l.TimViTri(ma);
+                if (vt) cout << "Vi tri: " << vt << '\n';
+                else cout << "Khong tim thay sinh vien!\n";
+                break;
+            }
+            case 6: l.SapXepTen(); l.XuatDanhSach(); break;
+            case 7: cout << "So sinh vien da xoa: " << l.XoaSinhVien() << '\n'; break;
+            case 8: l.XuatDanhSach(); break;
+            default: cout << "Lua chon khong hop le!\n";
+        }
+    }
+    return 0;
+}
